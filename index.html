@@ -3,66 +3,88 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>وقودك - الخرطوم</title>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@700;800&display=swap" rel="stylesheet">
+<title>WAQODAK وقودك</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:'Tajawal',sans-serif}
-body{background:#fdfde8}
-.hidden{display:none!important}
-#welcome{
-  position:fixed;inset:0;background:#013a2a;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:24px;color:white;text-align:center;z-index:99
-}
-.w-card{background:white;width:100%;max-width:380px;border-radius:24px;padding:24px;color:#111;text-align:right}
-.w-card input{width:100%;padding:14px 16px;border:2px solid #e5e7eb;border-radius:12px;margin-top:8px;margin-bottom:16px;font-size:16px;outline:none}
-.w-card button{width:100%;background:#013a2a;color:white;border:none;padding:15px;border-radius:12px;font-size:18px;font-weight:800}
-.header{background:#0b3d2e;color:white;padding:24px;text-align:center}
-.list{padding:16px;display:flex;flex-direction:column;gap:12px}
-.card{background:white;border-radius:16px;padding:16px;display:flex;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.05)}
-.name{font-weight:800;font-size:18px}
-.meta{color:#666;font-size:13px}
-.badge{padding:10px 16px;border-radius:14px;color:white;font-weight:700}
-.green{background:#1a8a4a}.red{background:#c1352e}.orange{background:#e67e17}
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, sans-serif; }
+body { background:#f2f4f7; }
+header { background: linear-gradient(135deg, #2c3e50, #34495e); padding:15px 20px; display:flex; justify-content:space-between; align-items:center; color:white; }
+header h1 { font-size:26px; color:#2ec4e6; }
+header h1 span { color:white; font-size:15px; display:block; }
+header .user { background:#2ec4e6; color:white; padding:6px 14px; border-radius:20px; font-size:14px; }
+.container { padding:15px; max-width:1100px; margin:auto; }
+.search-box { display:flex; gap:10px; margin-bottom:15px; }
+.search-box input { flex:1; padding:12px; border:1px solid #ddd; border-radius:10px; font-size:16px; }
+.search-box button { background:#3498db; color:white; border:none; padding:12px 20px; border-radius:10px; }
+#map { height:320px; border-radius:15px; margin-bottom:20px; box-shadow:0 2px 10px rgba(0,0,0,0.1); }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:15px; }
+.card { background:white; border-radius:15px; padding:15px; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
+.card h3 { font-size:18px; margin-bottom:5px; }
+.card p { color:#777; font-size:14px; margin-bottom:10px; }
+.badge { padding:5px 12px; border-radius:20px; color:white; font-size:13px; display:inline-block; }
+.c1 { background:#c0392b; } .c2 { background:#e67e22; } .c3 { background:#f1c40f; color:#333; } .c4 { background:#2ecc71; } .c5 { background:#27ae60; }
+.card button { width:100%; margin-top:12px; padding:10px; border:none; border-radius:10px; background:#3498db; color:white; cursor:pointer; }
 </style>
 </head>
 <body>
-<div id="welcome">
-  <h1 style="font-size:44px">⛽ وقودك</h1>
-  <p style="margin:8px 0 24px;opacity:.9">الخرطوم - يفتح في اي تلفون</p>
-  <div class="w-card">
-    <label>اسمك</label>
-    <input id="name" placeholder="مثلا: أحمد">
-    <label>ايميلك</label>
-    <input id="email" type="email" placeholder="ahmed@gmail.com">
-    <button onclick="login()">دخول للمحطات ⛽</button>
+
+<header>
+  <h1>WAQODAK <span>وقودك - حالة الازدحام في الخرطوم</span></h1>
+  <div class="user">👤 مرحباً بك</div>
+</header>
+
+<div class="container">
+  <div class="search-box">
+    <input type="text" id="search" placeholder="🔍 ابحث عن محطة أو منطقة..." onkeyup="filterStations()">
+    <button>بحث</button>
   </div>
+  <div id="map"></div>
+  <div class="grid" id="stations-list"></div>
 </div>
 
-<div id="app" class="hidden">
-  <div class="header"><h2>⛽ وقودك</h2><div id="hello" style="margin-top:8px"></div></div>
-  <div class="list">
-    <div class="card"><div><div class="name">بشاير - الثورة</div><div class="meta">امدرمان - الآن</div></div><div class="badge green">متوفر</div></div>
-    <div class="card"><div><div class="name">النيل - العمارات</div><div class="meta">الخرطوم - منذ 10د</div></div><div class="badge red">مافي</div></div>
-    <div class="card"><div><div class="name">اويل انرجي - كوبر</div><div class="meta">بحري - منذ 12د</div></div><div class="badge orange">متوسط</div></div>
-  </div>
-</div>
-
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-let w=document.getElementById('welcome'),a=document.getElementById('app');
-if(localStorage.getItem('w_name')){showApp()}
-function login(){
-  let n=document.getElementById('name').value.trim();
-  let e=document.getElementById('email').value.trim();
-  if(!n||!e){alert('اكتب اسمك وايميلك');return}
-  localStorage.setItem('w_name',n);
-  localStorage.setItem('w_email',e);
-  showApp()
+const stations = [
+  { name: "بشائر - امدرمان الثورة", city: "امدرمان", lat: 15.6440, lng: 32.4770, crowd: "مزدحمة جدا" },
+  { name: "النيل - الخرطوم العمارات", city: "الخرطوم", lat: 15.5870, lng: 32.5430, crowd: "متوسطة" },
+  { name: "اويل انرجي - بحري المحطة الوسطى", city: "بحري", lat: 15.6200, lng: 32.5300, crowd: "فارغة" },
+  { name: "نوافل - امبدة", city: "امدرمان", lat: 15.6000, lng: 32.4300, crowd: "مزدحمة" },
+  { name: "بشائر - الكلاكلة", city: "الخرطوم", lat: 15.4700, lng: 32.5400, crowd: "مزدحمة جدا" },
+  { name: "النيل - جبرة", city: "الخرطوم", lat: 15.5200, lng: 32.5300, crowd: "متوسطة" },
+  { name: "اويل انرجي - شمبات", city: "بحري", lat: 15.6600, lng: 32.5400, crowd: "خفيفة" },
+  { name: "نوافل - الثورة الحارة 15", city: "امدرمان", lat: 15.6400, lng: 32.4600, crowd: "مزدحمة" },
+  { name: "بشائر - الحاج يوسف", city: "بحري", lat: 15.6000, lng: 32.5800, crowd: "متوسطة" },
+  { name: "النيل - امبدة", city: "امدرمان", lat: 15.6000, lng: 32.4300, crowd: "فارغة" }
+];
+
+let map = L.map('map').setView([15.6000, 32.5000], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+function getColor(c){
+  if(c=="مزدحمة جدا") return "c1";
+  if(c=="مزدحمة") return "c2";
+  if(c=="متوسطة") return "c3";
+  if(c=="خفيفة") return "c4";
+  return "c5";
 }
-function showApp(){
-  w.classList.add('hidden');a.classList.remove('hidden');
-  document.getElementById('hello').innerText='مرحب يا '+localStorage.getItem('w_name')+' 👋';
+function render(list){
+  let html = "";
+  list.forEach(s => {
+    html += `<div class="card">
+      <h3>⛽ ${s.name}</h3>
+      <p>📍 ${s.city}</p>
+      <span class="badge ${getColor(s.crowd)}">حالة الازدحام: ${s.crowd}</span>
+      <button onclick="map.setView([${s.lat}, ${s.lng}], 15)">عرض على الخريطة</button>
+    </div>`;
+    L.marker([s.lat, s.lng]).addTo(map).bindPopup(`<b>${s.name}</b><br>حالة الازدحام: ${s.crowd}`);
+  });
+  document.getElementById('stations-list').innerHTML = html;
 }
+function filterStations(){
+  let q = document.getElementById('search').value;
+  render(stations.filter(s => s.name.includes(q) || s.city.includes(q)));
+}
+render(stations);
 </script>
 </body>
 </html>
