@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>وقودك - Wogodak</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial}
 body{margin:0;background:#f1f5f9;color:#0f172a}
 .hidden{display:none!important}
-/* شاشة الدخول */
 #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,#0f766e,#065f46)}
 .login-card{background:#fff;width:100%;max-width:380px;border-radius:24px;padding:28px 22px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.25)}
 .logo{font-size:48px}
@@ -19,78 +20,75 @@ body{margin:0;background:#f1f5f9;color:#0f172a}
 .login-card input:focus{border-color:#059669}
 .btn{width:100%;padding:14px;border:0;border-radius:14px;background:#059669;color:#fff;font-size:17px;font-weight:800;margin-top:18px;cursor:pointer}
 .small{font-size:12px;color:#94a3b8;margin-top:12px}
-/* التطبيق */
-header{background:#065f46;color:#fff;padding:18px 16px 22px;border-radius:0 0 24px 24px}
-header h2{margin:0;font-size:22px}
+header{background:#065f46;color:#fff;padding:16px;border-radius:0 0 20px 20px}
+header h2{margin:0;font-size:20px}
 header span{font-size:13px;opacity:.9}
-.wrap{padding:16px}
-.card{background:#fff;border-radius:18px;padding:14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.05)}
-.card b{font-size:16px}
+#map{height:320px;margin:14px;border-radius:18px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1);z-index:1}
+.wrap{padding:0 14px 10px}
+.card{background:#fff;border-radius:16px;padding:13px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.05);cursor:pointer}
+.card b{font-size:15px}
 .card small{color:#64748b;display:block;margin-top:3px}
-.badge{padding:7px 12px;border-radius:20px;font-size:13px;font-weight:800;white-space:nowrap}
-.low{background:#dcfce7;color:#166534}
-.mid{background:#fef9c3;color:#854d0e}
-.high{background:#fee2e2;color:#991b1b}
-.logout{margin:10px 16px 20px;background:#fff;border:1px solid #e2e8f0;padding:10px;border-radius:12px;width:calc(100% - 32px);cursor:pointer;font-weight:700}
+.badge{padding:6px 10px;border-radius:20px;font-size:12px;font-weight:800;white-space:nowrap}
+.low{background:#dcfce7;color:#166534}.mid{background:#fef9c3;color:#854d0e}.high{background:#fee2e2;color:#991b1b}
+.logout{margin:10px 14px 20px;background:#fff;border:1px solid #e2e8f0;padding:10px;border-radius:12px;width:calc(100% - 28px);cursor:pointer;font-weight:700}
 </style>
 </head>
 <body>
-
-<!-- شاشة الدخول -->
 <div id="loginScreen">
   <div class="login-card">
-    <div class="logo">⛽</div>
-    <h1>وقودك</h1>
-    <p>اعرف وين البنزين قبل ما تتحرك</p>
-    <label>الاسم الكامل</label>
-    <input id="userName" type="text" placeholder="مثال: محمد أحمد">
-    <label>رقم الهاتف</label>
-    <input id="userPhone" type="tel" placeholder="09xxxxxxxx" dir="ltr" style="text-align:left">
+    <div class="logo">⛽</div><h1>وقودك</h1><p>اعرف وين البنزين قبل ما تتحرك</p>
+    <label>الاسم الكامل</label><input id="userName" type="text" placeholder="مثال: محمد أحمد">
+    <label>رقم الهاتف</label><input id="userPhone" type="tel" placeholder="09xxxxxxxx" dir="ltr" style="text-align:left">
     <button class="btn" onclick="login()">دخول 🚀</button>
     <div class="small">بالدخول أنت توافق على استخدام بياناتك لتحسين الخدمة</div>
   </div>
 </div>
-
-<!-- التطبيق -->
 <div id="app" class="hidden">
-  <header>
-    <h2>أهلاً بيك يا <span id="showName"></span> 👋</h2>
-    <span id="showPhone"></span> | طرمبات الخرطوم - تحديث مباشر
-  </header>
+  <header><h2>أهلاً بيك يا <span id="showName"></span> 👋</h2><span id="showPhone"></span> | طرمبات الخرطوم</header>
+  <div id="map"></div>
   <div class="wrap" id="stations"></div>
   <button class="logout" onclick="logout()">تسجيل خروج</button>
 </div>
-
 <script>
 const data=[
-{name:"طرمبة النيل - بحري",area:"بحري - شارع النيل",crowd:"منخفض"},
-{name:"طرمبة بشائر - الرياض",area:"الخرطوم - الرياض",crowd:"متوسط"},
-{name:"طرمبة النحلة - أمدرمان",area:"أمدرمان - شارع الوادي",crowd:"مرتفع"},
-{name:"طرمبة أويل إنرجي - جبرة",area:"الخرطوم - جبرة",crowd:"منخفض"},
-{name:"طرمبة قادرة - الكلاكلة",area:"الكلاكلة",crowd:"متوسط"},
-{name:"طرمبة بتروناس - المعمورة",area:"الخرطوم - المعمورة",crowd:"منخفض"},
-{name:"طرمبة نبتة - شمبات",area:"بحري - شمبات",crowd:"مرتفع"},
-{name:"طرمبة ماثيو - السوق العربي",area:"الخرطوم - السوق العربي",crowd:"متوسط"},
-{name:"طرمبة أويل ليبيا - الثورة",area:"أمدرمان - الثورة",crowd:"منخفض"},
-{name:"طرمبة الوطنية - كافوري",area:"بحري - كافوري",crowd:"متوسط"},
+{name:"طرمبة النيل - بحري",area:"بحري - شارع النيل",crowd:"منخفض",lat:15.6405,lng:32.5342},
+{name:"طرمبة بشائر - الرياض",area:"الخرطوم - الرياض",crowd:"متوسط",lat:15.5810,lng:32.5750},
+{name:"طرمبة النحلة - أمدرمان",area:"أمدرمان - شارع الوادي",crowd:"مرتفع",lat:15.6500,lng:32.4800},
+{name:"طرمبة أويل إنرجي - جبرة",area:"الخرطوم - جبرة",crowd:"منخفض",lat:15.5500,lng:32.5400},
+{name:"طرمبة قادرة - الكلاكلة",area:"الكلاكلة",crowd:"متوسط",lat:15.4800,lng:32.5100},
+{name:"طرمبة بتروناس - المعمورة",area:"الخرطوم - المعمورة",crowd:"منخفض",lat:15.5900,lng:32.5900},
+{name:"طرمبة نبتة - شمبات",area:"بحري - شمبات",crowd:"مرتفع",lat:15.6600,lng:32.5200},
+{name:"طرمبة ماثيو - السوق العربي",area:"الخرطوم - السوق العربي",crowd:"متوسط",lat:15.6000,lng:32.5200},
+{name:"طرمبة أويل ليبيا - الثورة",area:"أمدرمان - الثورة",crowd:"منخفض",lat:15.6700,lng:32.4700},
+{name:"طرمبة الوطنية - كافوري",area:"بحري - كافوري",crowd:"متوسط",lat:15.6200,lng:32.5600},
 ];
+let map;
 function render(){
   let h="";
-  data.forEach(s=>{
-    let c = s.crowd==="منخفض"?"low":s.crowd==="متوسط"?"mid":"high";
-    let t = s.crowd==="منخفض"?"🟢 ازدحام منخفض":s.crowd==="متوسط"?"🟡 ازدحام متوسط":"🔴 ازدحام مرتفع";
-    h+=`<div class="card"><div><b>${s.name}</b><small>${s.area}</small></div><span class="badge ${c}">${t}</span></div>`;
+  data.forEach((s,i)=>{
+    let c=s.crowd==="منخفض"?"low":s.crowd==="متوسط"?"mid":"high";
+    let t=s.crowd==="منخفض"?"🟢 منخفض":s.crowd==="متوسط"?"🟡 متوسط":"🔴 مرتفع";
+    h+=`<div class="card" onclick="focusMap(${i})"><div><b>${s.name}</b><small>${s.area}</small></div><span class="badge ${c}">${t}</span></div>`;
   });
   document.getElementById("stations").innerHTML=h;
 }
+function initMap(){
+  if(map) return;
+  map=L.map('map').setView([15.6000,32.5200],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+  data.forEach(s=>{
+    let color=s.crowd==="منخفض"?"green":s.crowd==="متوسط"?"orange":"red";
+    L.marker([s.lat,s.lng]).addTo(map).bindPopup(`<b>${s.name}</b><br>${s.area}<br>ازدحام: ${s.crowd}`);
+  });
+  setTimeout(()=>{map.invalidateSize()},300);
+}
+function focusMap(i){ map.setView([data[i].lat,data[i].lng],15); window.scrollTo({top:0,behavior:'smooth'}); }
 function login(){
   let n=document.getElementById("userName").value.trim();
   let p=document.getElementById("userPhone").value.trim();
   if(!n){alert("اكتب اسمك أول");return}
   if(p.length<10){alert("اكتب رقم تلفون صحيح");return}
-  localStorage.setItem("wogodak_name",n);
-  localStorage.setItem("wogodak_phone",p);
-  showApp();
+  localStorage.setItem("wogodak_name",n); localStorage.setItem("wogodak_phone",p); showApp();
 }
 function showApp(){
   let n=localStorage.getItem("wogodak_name");
@@ -99,14 +97,10 @@ function showApp(){
     document.getElementById("app").classList.remove("hidden");
     document.getElementById("showName").innerText=n;
     document.getElementById("showPhone").innerText=localStorage.getItem("wogodak_phone");
-    render();
+    render(); initMap();
   }
 }
-function logout(){
-  localStorage.removeItem("wogodak_name");
-  localStorage.removeItem("wogodak_phone");
-  location.reload();
-}
+function logout(){localStorage.removeItem("wogodak_name");localStorage.removeItem("wogodak_phone");location.reload();}
 showApp();
 </script>
 </body>
